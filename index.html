@@ -288,7 +288,22 @@ html.shelfOpen{overflow-y:auto;scrollbar-gutter:stable}
 <div class="bar" id="filters"><select id="genre" aria-label="ジャンル"></select><select id="state" aria-label="公開状況"><option value="">公開状況</option><option value="complete">完結</option><option value="ongoing">連載中</option></select><button id="reset">条件解除</button></div>
 <div class="cards" id="cards"></div><div id="paging" class="bar" style="justify-content:center"></div></div><aside id="bulletin"></aside></div></div>
 <section id="detail" hidden></section>
-<footer hidden><button id="load">公開用ZIPを開く</button><input type="file" id="file" accept=".zip" hidden></footer></main>
+<footer id=guide><a id=guideBtn href="#policy-p01">利用案内・規約</a></footer><footer hidden><button id="load">公開用ZIPを開く</button><input type="file" id="file" accept=".zip" hidden></footer></main><style>
+#home:not(.compact){display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
+#home #guide{position:static;display:block;text-align:center;background:linear-gradient(transparent,#05092770);margin-top:auto;padding:24px 0 10px}
+#guide:before{content:"";display:block;height:1px;background:linear-gradient(90deg,transparent,#ebcc9166,transparent);margin-bottom:6px}
+#guideBtn{display:inline-block;font:14px/44px var(--serif);color:#ffe7b4;text-shadow:0 1px 3px #030625,0 0 5px #030625,0 0 9px #030625;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#decea870;letter-spacing:.08em}
+#guideBtn:hover,#guideBtn:focus{color:#fff1bc}#home.compact #guide{display:none}
+#pol{width:min(96%,760px);height:90vh;height:90dvh;background:#101933;color:#f5efdf;border:1px solid #bfa470;border-radius:14px;padding:12px}
+#pol[open]{display:flex;flex-direction:column}#pol::backdrop{background:#020619bf}
+#tabs{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}
+#tabs button{flex:auto;font-size:14px;padding:5px;min-height:36px}
+#pol [aria-selected=true]{background:#ecd7a6;color:#151934}
+#doc{overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere;padding:0 3%;font:16px/1.9 serif;writing-mode:horizontal-tb}
+#doc h2,#doc h3,#doc a{color:#ffe1a1;font-size:1.1em;line-height:1.6;margin:1em 0 .4em}
+#doc p{margin:.5em 0}#pol :focus{outline:2px solid #acdfff;outline-offset:-2px}
+</style><dialog id=pol aria-label="利用案内・規約"><div>利用案内・規約<button id=pcx style="float:right">閉じる</button></div><div role=tablist id=tabs></div><div id=doc tabindex=0 role=tabpanel></div></dialog>
+
 
 <div id="errorBar" role="alert" hidden></div><section id="reading" hidden><div class="bar"><button id="back">‹ 本棚へ</button><button id="toc">目次</button><button id="focusMode">集中モード</button></div><iframe sandbox="allow-scripts" title="読書画面" id="book"></iframe></section>
 <script>
@@ -689,9 +704,16 @@ window.addEventListener('message',e=>{
 })
 $('back').onclick=home;$('toc').onclick=()=>{if(selected)detail(selected)}
 $('load').onclick=()=>$('file').click()
+async function policyCheck(i,b){
+let a=new Uint8Array(await crypto.subtle.digest('SHA-256',b))
+assert(Array.from(a,x=>x.toString(16).padStart(2,'0')).join('')===["1e3458e9790ffb50de2312598c1a3efbd886e7a02dfaf2a1ce773491191a2329","9f52e3451a5cc798cd21b4c87aceb7653f5bdd7782322c3f56eec01684e887b2","f79b936edaf2f60cdbb9b44a9c26730dc5eade0502abbb424247772e8f28d6ad","6ecb93d47a2e34ba4c9d1aa352603823071584d0f89a1d2cc1d3ceae6f31d419","d5c3ab860cc3e70d733f25b66b125e27d3fa3417b7b15a05d9bbc8378d71f8b6"][i-1],'文書不一致')
+}
+let policyFiles={},policyPath=i=>'policies/lib-p0'+i+'.json'
 async function importZip(bytes){
  assert(bytes.length<128000000,'容量超過')
  let files=unpack(bytes),next={},pics={},ids=new Set(),allowed=new Set(['catalog.json'])
+ let pf={}
+ for(let i=1;i<=5;i++){let k=policyPath(i);await policyCheck(i,files[k]);pf[k]=files[k];delete files[k]}
  if(document.querySelector('#ink option[value=black]'))delete files['art/bookmark_black.svg']
  for(const name of ["index.html" , "hoshi.mp3", "art/title.svg", "art/sp.webp", "art/bookmark_ivory.svg", "art/bookmark_green.svg", "art/cover_a.svg", "art/bookmark_navy.svg", "art/cover_b.svg", "art/sp-lite.webp", "art/pc.webp", "art/bookmark_purple.svg", "art/logo.svg", "art/pc-lite.webp"]){assert(files[name],'素材不足');delete files[name]}
  let cat=next['catalog.json']=decode(files['catalog.json'])
@@ -713,7 +735,7 @@ async function importZip(bytes){
  assert(allowed.size===Object.keys(files).length,'余分なファイル')
  for(let url of Object.values(images))URL.revokeObjectURL(url)
  images={};for(let [k,b] of Object.entries(pics))images[k]=URL.createObjectURL(b)
- online=false;db=next;works=cat.works;indexData();reset();home();$('notice').textContent='端末内で確認中 ・ 再読み込みで終了します'
+ policyFiles=pf;online=false;db=next;works=cat.works;indexData();reset();home();$('notice').textContent='端末内で確認中 ・ 再読み込みで終了します'
 }
 $('file').onchange=async()=>{let f=$('file').files[0];if(!f)return;$('file').value=''
  try{assert(f.size<128000000,'容量超過');await importZip(new Uint8Array(await f.arrayBuffer()))}catch{$('notice').textContent='読み込みを中止しました。管理ツールで出力した公開用ZIPを選んでください。'}}
@@ -769,5 +791,48 @@ if(!inkSelect.value)inkSelect.value='navy'
 inkSelect.onchange=()=>{put('ribbonColor',inkSelect.value);paint()}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)expireNews()})
 init().finally(()=>{performance.mark('interactiveShelf');setTimeout(dust,80);setTimeout(()=>{activated=true;playOP()},650)})
+;(()=>{
+let d=$('pol'),b=$('doc'),t=$('tabs'),g=$('guideBtn'),s=0,h='#policy-p0',a=['図書館について','利用規約','プライバシーポリシー','ご利用案内','お問い合わせ案内'],make=x=>document.createElement(x)
+function link(n,u,x){
+ let l=make('a');l.textContent=x
+ if(typeof u=='number'){l.href=h+u;l.onclick=e=>{e.preventDefault();show(u)}}
+ else{l.href=u;l.target='_blank';l.rel='noopener noreferrer'}
+ n.append(l)
+}
+async function show(i){
+ let v=++s,k=policyPath(i)
+ op.open=false
+ if(!d.open)d.showModal()
+ history.replaceState(history.state,'',h+i)
+ Array.from(t.children).forEach((x,j)=>{let y=i==j+1;x.tabIndex=y?0:-1;x.setAttribute('aria-selected',y);if(y){b.setAttribute('aria-labelledby',x.id);x.focus()}})
+ b.textContent='…';b.scrollTop=0
+ try{
+ let rows=localDemo?decode(policyFiles[k]):await fetchJSON(k)
+ await policyCheck(i,enc(J(rows)))
+ if(v!=s)return
+ b.textContent=''
+ for(let [tag,x,u] of rows){
+ if(tag==4)continue
+ let n=make(['p','h2','h3','div'][tag]||'p')
+ if(u){if(!/^https:\/\/(docs\.github\.com|policies\.google\.com|forms\.gle)\//.test(u))throw Error();link(n,u,x)}
+ else if(i!=3&&x.includes(a[2])){let [l,r]=x.split(a[2]);n.append(l);link(n,3,a[2]);n.append(r)}
+ else if(!tag&&x.includes('図書館窓口')){let [l,r]=x.split('図書館窓口');n.append(l);link(n,$('deskOpen').href,'図書館窓口');n.append(r)}
+ else n.textContent=x
+ b.append(n)
+ }
+ }catch{if(v==s){b.textContent=localDemo?'公開用ZIPを開いてください。':'読み込めませんでした。';b.append(btn('再試行',()=>show(i)))}}
+}
+a.forEach((x,j)=>{
+ let c=btn(x,()=>show(j+1));c.id='pt'+j;c.setAttribute('role','tab');c.setAttribute('aria-controls','doc')
+ c.onkeydown=e=>{let k={ArrowRight:(j+1)%5,ArrowLeft:(j+4)%5,Home:0,End:4}[e.key];if(k!=null){e.preventDefault();t.children[k].focus()}}
+ t.append(c)
+})
+g.onclick=e=>{e.preventDefault();history.pushState({guide:1},'',h+1);show(1)}
+$('pcx').onclick=()=>hide(true)
+d.oncancel=e=>{e.preventDefault();hide(true)}
+function hide(user){s++;d.close();if(user){if(history.state?.guide)history.back();else if(location.hash.startsWith(h))history.replaceState(history.state,'',location.pathname+location.search)}g.focus({preventScroll:true})}
+function route(){let m=/^#policy-p0([1-5])$/.exec(location.hash);if(m&&!selected&&!location.search.includes('work='))show(+m[1]);else if(d.open)hide(false)}
+addEventListener('hashchange',route);route()
+})()
 </script></html>
 
