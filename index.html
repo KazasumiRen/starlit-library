@@ -290,9 +290,14 @@ html.shelfOpen{overflow-y:auto;scrollbar-gutter:stable}
 <section id="detail" hidden></section>
 <footer id=guide><a id=guideBtn href="#policy-p01">利用案内・規約</a></footer><footer hidden><button id="load">公開用ZIPを開く</button><input type="file" id="file" accept=".zip" hidden></footer></main><style>
 #home:not(.compact){display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
-#home #guide{position:static;display:block;text-align:center;background:linear-gradient(transparent,#05092770);margin-top:auto;padding:24px 0 10px}
+#home #guide{position:static;display:block;text-align:center;background:transparent;margin-top:auto;padding:16px 0 10px}
 #guide:before{content:"";display:block;height:1px;background:linear-gradient(90deg,transparent,#ebcc9166,transparent);margin-bottom:6px}
 #guideBtn{display:inline-block;font:14px/44px var(--serif);color:#ffe7b4;text-shadow:0 1px 3px #030625,0 0 5px #030625,0 0 9px #030625;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#decea870;letter-spacing:.08em}
+@media(min-width:961px){
+#home #guide{padding:9px 0 0}
+#guide:before{margin-bottom:1px}
+#guideBtn{line-height:36px}
+}
 #guideBtn:hover,#guideBtn:focus{color:#fff1bc}#home.compact #guide{display:none}
 #pol{width:min(96%,760px);height:90vh;height:90dvh;background:#101933;color:#f5efdf;border:1px solid #bfa470;border-radius:14px;padding:12px}
 #pol[open]{display:flex;flex-direction:column}#pol::backdrop{background:#020619bf}
@@ -546,7 +551,7 @@ function slide(c,a,card){
  const target=Math.min(264,Math.max(210,innerHeight*.4-80))*1.20
  const cards=Array.from(cache.values())
  const top=c.getBoundingClientRect().top+window.scrollY
- const room=innerHeight-top-56
+ const room=innerHeight-top-56-$('guide').offsetHeight
  const extras=Math.max(...cards.map(b=>b.offsetHeight-b.querySelector('.ribbon').offsetHeight))
  const h=Math.max(180,Math.min(Math.round(target),Math.floor(room-extras),Math.floor((step-g-10)*2.694)))
  if(rail.style.getPropertyValue('--rh')!==h+'px'){
